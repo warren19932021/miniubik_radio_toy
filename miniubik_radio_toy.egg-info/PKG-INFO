@@ -1,0 +1,109 @@
+Metadata-Version: 2.4
+Name: miniubik-radio-toy
+Version: 1.0.0
+Summary: Nyquist-safe radio toy: NUDFT + Gaussian likelihood + MAP + antenna self-cal (NumPy 2.x safe)
+Author-email: Xianke He <hexianke2020@gmail.com>
+Requires-Python: >=3.8
+Description-Content-Type: text/markdown
+Requires-Dist: numpy>=1.24
+Requires-Dist: matplotlib>=3.6
+
+# miniubik_radio_toy
+
+A compact, **Nyquist-safe** radio-interferometry toy that mirrors the UBIK workflow:
+
+**digital twin (NUDFT)** → **Gaussian likelihood** → **MAP with smoothness prior** → **antenna-based self-calibration**.
+
+This repository is a lightweight, didactic demo for the “radio telescopes into UBIK” PhD topic.  
+It simulates uv sampling, generates visibilities, and reconstructs a small sky image with optional antenna-based self-cal.
+
+---
+
+## Installation
+
+```bash
+python -m pip install -e .
+```
+
+Python ≥ 3.8, NumPy ≥ 1.24, Matplotlib ≥ 3.6.
+
+---
+
+## How to run
+
+```bash
+# MAP (no self-cal)
+python -m miniubik_radio_toy.demos.radio_map
+# or
+radio-map
+
+# Antenna-based self-cal (recommended)
+python -m miniubik_radio_toy.demos.radio_selfcal_antenna
+# or
+radio-selfcal-antenna
+```
+
+Each demo prints a line like  
+`[Nyquist] scale=..., limit=..., max|uv| after=...`  
+showing the automatic Nyquist down-scaling that prevents aliasing.
+
+---
+
+## Output figures (what they mean)
+
+- **`fig_vis.png`** — uv coverage (frequency-plane sampling by the interferometer).
+- **`fig_beam_safe.png`** — “dirty beam” (PSF) after Nyquist safety scaling.
+- **`fig_sky.png`** / **`fig_sky_selfcal_ant.png`** — ground-truth sky used in the simulation.
+- **`fig_recon.png`** — three panels: True | Recon | Recon–True for the MAP-only case.
+- **`fig_recon_selfcal_ant.png`** — same three panels but after antenna-based self-calibration.
+- **`fig_resid_uv.png`** / **`fig_resid_uv_selfcal_ant.png`** — bubble plot of |residual| in uv (larger bubbles → larger residuals).
+
+---
+
+## How many uv points are “good”?
+
+For an `n = 64` sky grid (FoV ≈ 1 in the toy units), a practical range is:
+
+- **3k–6k points** → fast, stable MAP + self-cal (default ≈ `18 spokes × 180 pts ≈ 3240`).  
+- **8k–12k points** → cleaner PSF / finer details (linear increase in compute).  
+Going far beyond **~20k** yields diminishing returns for this toy.
+
+To adjust coverage, edit the demo:
+
+```python
+# demos/radio_selfcal_antenna.py (similar in radio_map.py)
+uv = uv_spiral(nspokes=18, turns=6, rmax=120.0, pts_per_spoke=180)
+```
+
+Increase `nspokes`/`pts_per_spoke` for more uv samples.
+Keep the Nyquist message “green”: `max|uv| after ...` should stay below the printed `limit`.
+
+---
+
+## Model details
+
+- **Forward/adjoint**: NUDFT with precomputed kernels (no FFT grid; exact non-uniform sampling).
+- **Likelihood**: complex Gaussian, homoscedastic noise.
+- **Prior**: smoothness via bi-Laplacian + tiny L2 (eta0).  
+  MAP solved by **conjugate gradients**.
+- **Antenna self-cal**: per-antenna complex gains updated in outer loops with small regularization and relaxation (stable, toy-level).
+
+**Default knobs** (chosen for stability + clarity):
+
+```
+n=64, FoV=1.0, sigma=0.01,
+lam=1e-4 (MAP) / 1.5e-4 (self-cal), eta0=2e-6,
+selfcal outer loops = 4, moderate relaxation.
+```
+
+**Tips**
+- Smoother background: raise `lam` to `2e-4` or increase `eta0` to `1e-5`.
+- Odd PSF: inspect `fig_beam_safe.png`; reduce the self-cal relaxation slightly.
+- Diverging self-cal: lower relaxation or increase the pull term (stronger tether to the model).
+
+---
+
+## Citation / attribution
+
+This toy is written and maintained by **Xianke He** (hexianke2020@gmail.com).  
+It is intended for learning and showcasing ideas for the “radio telescopes into UBIK” topic.

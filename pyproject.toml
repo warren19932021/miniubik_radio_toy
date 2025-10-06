@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=67"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "miniubik-radio-toy"
+version = "1.0.0"                     # keep for packaging; README shows no version
+description = "Nyquist-safe radio toy: NUDFT + Gaussian likelihood + MAP + antenna self-cal (NumPy 2.x safe)"
+authors = [{ name = "Xianke He", email = "hexianke2020@gmail.com" }]
+readme = "README.md"
+requires-python = ">=3.8"
+dependencies = [
+  "numpy>=1.24",
+  "matplotlib>=3.6",
+]
+
+[project.scripts]
+radio-map = "miniubik_radio_toy.demos.radio_map:main"
+radio-selfcal-antenna = "miniubik_radio_toy.demos.radio_selfcal_antenna:main"

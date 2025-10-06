@@ -1,0 +1,3 @@
+[console_scripts]
+radio-map = miniubik_radio_toy.demos.radio_map:main
+radio-selfcal-antenna = miniubik_radio_toy.demos.radio_selfcal_antenna:main
